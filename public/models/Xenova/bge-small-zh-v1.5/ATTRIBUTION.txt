@@ -1,0 +1,4 @@
+BGE small zh v1.5 (quantized ONNX conversion)
+Source: https://huggingface.co/Xenova/bge-small-zh-v1.5
+Upstream model: https://huggingface.co/BAAI/bge-small-zh-v1.5
+License: MIT
