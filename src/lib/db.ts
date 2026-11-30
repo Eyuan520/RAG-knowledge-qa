@@ -179,6 +179,10 @@ export async function putMessage(message: ChatMessage) {
   await (await getDB()).put('messages', message);
 }
 
+export async function deleteMessage(messageId: string) {
+  await (await getDB()).delete('messages', messageId);
+}
+
 export async function putMessages(messages: ChatMessage[]) {
   const db = await getDB();
   const tx = db.transaction('messages', 'readwrite');

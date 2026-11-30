@@ -7,10 +7,19 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ListBox,
+  SearchField,
+  Select,
+  Skeleton,
+  Spinner,
+} from '@heroui/react';
 import type { Chunk, Citation, KnowledgeDoc } from '@/types';
 import { DOC_TYPE_LABEL } from '@/types';
 import { highlightText } from '@/components/chat/HighlightedText';
-import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cn } from '@/lib/cn';
 import { getChunksByDoc } from '@/lib/db';
@@ -166,37 +175,46 @@ export function ChunkPage() {
         }
         actions={
           readyDocs.length ? (
-            <select
-              className="select doc-select"
+            <Select
+              className="doc-select"
               aria-label="选择文档"
-              value={selectedDoc?.id ?? ''}
-              onChange={(event) => {
-                const doc = readyDocs.find((item) => item.id === event.target.value);
+              value={selectedDoc?.id ?? null}
+              onChange={(key) => {
+                const doc = readyDocs.find((item) => item.id === String(key));
                 if (doc) chooseDoc(doc);
               }}
             >
-              {readyDocs.map((doc) => (
-                <option key={doc.id} value={doc.id}>
-                  {doc.name}
-                </option>
-              ))}
-            </select>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {readyDocs.map((doc) => (
+                    <ListBox.Item key={doc.id} id={doc.id} textValue={doc.name}>
+                      {doc.name}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
           ) : null
         }
       />
 
       {!readyDocs.length ? (
         <div className="page-scroll">
-          <div className="chunks-empty">
+          <EmptyState className="chunks-empty">
             <span className="chunks-empty__icon">
               <Database size={24} strokeWidth={1.6} />
             </span>
             <h2>还没有可查看的切片</h2>
-            <p>添加并处理一份资料后，可以在这里检查切片结构与召回分数。</p>
-            <Button variant="primary" onClick={() => navigate('/library')}>
+            <p>添加并处理一份资料后，可以在这里检查切片结构与召回质量。</p>
+            <Button variant="primary" onPress={() => navigate('/library')}>
               前往知识库
             </Button>
-          </div>
+          </EmptyState>
         </div>
       ) : (
         <div className="page-scroll">
@@ -215,8 +233,14 @@ export function ChunkPage() {
               </div>
 
               {loading ? (
-                <div className="chunk-loading">
-                  <span className="spinner" />
+                <div className="chunk-list">
+                  {[0, 1, 2].map((index) => (
+                    <div className="chunk-card chunk-card--skeleton" key={index}>
+                      <Skeleton className="chunk-skeleton__title" />
+                      <Skeleton className="chunk-skeleton__line" />
+                      <Skeleton className="chunk-skeleton__line chunk-skeleton__line--short" />
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <div className="chunk-list">
@@ -249,6 +273,11 @@ export function ChunkPage() {
                             <strong>{chunkTitle(chunk)}</strong>
                             <span>{chunkMeta(chunk)}</span>
                           </span>
+                          {chunk.kind === 'table' || chunk.kind === 'code' ? (
+                            <Chip size="sm" variant="soft" color="accent">
+                              {chunk.kind === 'table' ? '表格' : '代码'}
+                            </Chip>
+                          ) : null}
                           <ChevronDown
                             size={15}
                             className={cn('chunk-card__chevron', expanded && 'is-open')}
@@ -262,8 +291,9 @@ export function ChunkPage() {
                   })}
                   {visibleCount < chunks.length ? (
                     <Button
-                      variant="secondary"
-                      onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                      variant="tertiary"
+                      className="chunk-more"
+                      onPress={() => setVisibleCount((count) => count + PAGE_SIZE)}
                     >
                       加载更多
                     </Button>
@@ -277,28 +307,31 @@ export function ChunkPage() {
                 <Search size={15} />
                 <h2>检索测试</h2>
               </div>
-              <form
-                className="retrieval-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void runSearch();
-                }}
-              >
-                <input
-                  className="input"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="输入一个测试问题"
+              <div className="retrieval-form">
+                <SearchField
+                  className="retrieval-search"
                   aria-label="测试检索"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={!query.trim() || searching}
+                  value={query}
+                  onChange={setQuery}
+                  onSubmit={() => void runSearch()}
                 >
-                  {searching ? <span className="spinner" /> : '检索'}
+                  <SearchField.Group>
+                    <SearchField.SearchIcon />
+                    <SearchField.Input placeholder="输入一个测试问题" />
+                    <SearchField.ClearButton />
+                  </SearchField.Group>
+                </SearchField>
+                <Button
+                  variant="primary"
+                  isDisabled={!query.trim() || searching}
+                  isPending={searching}
+                  onPress={() => void runSearch()}
+                >
+                  {({ isPending }) =>
+                    isPending ? <Spinner size="sm" color="current" /> : '检索'
+                  }
                 </Button>
-              </form>
+              </div>
 
               {searched && !searching ? (
                 <div className="retrieval-summary">

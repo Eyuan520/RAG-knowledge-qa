@@ -1,99 +1,99 @@
 :root {
-  --font-sans: "Manrope Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+  --ui-font-sans: "Manrope Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
     sans-serif;
-  --font-display: "Newsreader Variable", "Iowan Old Style", "Songti SC", serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ui-font-display: "Newsreader Variable", "Iowan Old Style", "Songti SC", serif;
+  --ui-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
-  --bg-canvas: 60 20% 94%;
-  --bg-surface: 60 24% 98%;
-  --bg-elevated: 0 0% 100%;
-  --bg-subtle: 60 16% 95%;
-  --bg-hover: 60 14% 89.5%;
-  --bg-active: 149 26% 88%;
-  --bg-sidebar: 58 16% 90.5%;
-  --bg-overlay: 150 12% 8% / 0.4;
+  --ui-bg-canvas: 60 20% 94%;
+  --ui-bg-surface: 60 24% 98%;
+  --ui-bg-elevated: 0 0% 100%;
+  --ui-bg-subtle: 60 16% 95%;
+  --ui-bg-hover: 60 14% 89.5%;
+  --ui-bg-active: 149 26% 88%;
+  --ui-bg-sidebar: 58 16% 90.5%;
+  --ui-bg-overlay: 150 12% 8% / 0.4;
 
-  --text-primary: 140 10% 10%;
-  --text-secondary: 135 7% 29%;
-  --text-tertiary: 130 5% 41%;
-  --text-inverse: 60 25% 98%;
+  --ui-text-primary: 140 10% 10%;
+  --ui-text-secondary: 135 7% 29%;
+  --ui-text-tertiary: 130 5% 41%;
+  --ui-text-inverse: 60 25% 98%;
 
-  --border-subtle: 70 9% 80%;
-  --border-strong: 70 8% 65%;
+  --ui-border-subtle: 70 9% 80%;
+  --ui-border-strong: 70 8% 65%;
 
-  --accent: 151 41% 27%;
-  --accent-hover: 151 42% 21%;
-  --accent-strong: 151 44% 18%;
-  --accent-soft: 147 30% 88%;
-  --accent-contrast: 60 30% 98%;
-  --accent-muted: 151 20% 40%;
+  --ui-accent: 151 41% 27%;
+  --ui-accent-hover: 151 42% 21%;
+  --ui-accent-strong: 151 44% 18%;
+  --ui-accent-soft: 147 30% 88%;
+  --ui-accent-contrast: 60 30% 98%;
+  --ui-accent-muted: 151 20% 40%;
 
-  --danger: 6 48% 44%;
-  --danger-hover: 6 50% 37%;
-  --danger-soft: 6 60% 94%;
-  --warning: 34 62% 37%;
-  --warning-soft: 36 70% 93%;
-  --success: 150 42% 32%;
-  --success-soft: 148 34% 92%;
+  --ui-danger: 6 48% 44%;
+  --ui-danger-hover: 6 50% 37%;
+  --ui-danger-soft: 6 60% 94%;
+  --ui-warning: 34 62% 37%;
+  --ui-warning-soft: 36 70% 93%;
+  --ui-success: 150 42% 32%;
+  --ui-success-soft: 148 34% 92%;
 
-  --focus-ring: 151 42% 40%;
-  --shadow-xs: 0 1px 2px hsl(140 20% 10% / 0.05);
-  --shadow-sm: 0 2px 8px hsl(140 20% 10% / 0.06);
-  --shadow-md: 0 16px 44px -26px hsl(140 30% 8% / 0.28);
-  --shadow-float: 0 20px 60px -22px hsl(140 30% 8% / 0.3);
+  --ui-focus-ring: 151 42% 40%;
+  --ui-shadow-xs: 0 1px 2px hsl(140 20% 10% / 0.05);
+  --ui-shadow-sm: 0 2px 8px hsl(140 20% 10% / 0.06);
+  --ui-shadow-md: 0 16px 44px -26px hsl(140 30% 8% / 0.28);
+  --ui-shadow-float: 0 20px 60px -22px hsl(140 30% 8% / 0.3);
 
-  --radius-xs: 5px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --radius-pill: 999px;
+  --ui-radius-xs: 5px;
+  --ui-radius-sm: 8px;
+  --ui-radius-md: 12px;
+  --ui-radius-lg: 16px;
+  --ui-radius-xl: 22px;
+  --ui-radius-pill: 999px;
 
-  --sidebar-width: 244px;
-  --header-height: 64px;
-  --content-max: 1080px;
+  --ui-sidebar-width: 244px;
+  --ui-header-height: 64px;
+  --ui-content-max: 1080px;
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-fast: 140ms var(--ease-out);
-  --transition-base: 220ms var(--ease-out);
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-transition-fast: 140ms var(--ui-ease-out);
+  --ui-transition-base: 220ms var(--ui-ease-out);
 }
 
 [data-theme="dark"] {
-  --bg-canvas: 150 10% 7%;
-  --bg-surface: 150 9% 10%;
-  --bg-elevated: 150 8% 12%;
-  --bg-subtle: 150 7% 14%;
-  --bg-hover: 150 7% 17%;
-  --bg-active: 150 17% 17%;
-  --bg-sidebar: 150 10% 8.5%;
-  --bg-overlay: 150 20% 3% / 0.62;
+  --ui-bg-canvas: 150 10% 7%;
+  --ui-bg-surface: 150 9% 10%;
+  --ui-bg-elevated: 150 8% 12%;
+  --ui-bg-subtle: 150 7% 14%;
+  --ui-bg-hover: 150 7% 17%;
+  --ui-bg-active: 150 17% 17%;
+  --ui-bg-sidebar: 150 10% 8.5%;
+  --ui-bg-overlay: 150 20% 3% / 0.62;
 
-  --text-primary: 95 10% 93%;
-  --text-secondary: 125 7% 72%;
-  --text-tertiary: 125 5% 57%;
-  --text-inverse: 150 20% 8%;
+  --ui-text-primary: 95 10% 93%;
+  --ui-text-secondary: 125 7% 72%;
+  --ui-text-tertiary: 125 5% 57%;
+  --ui-text-inverse: 150 20% 8%;
 
-  --border-subtle: 150 8% 22%;
-  --border-strong: 150 8% 33%;
+  --ui-border-subtle: 150 8% 22%;
+  --ui-border-strong: 150 8% 33%;
 
-  --accent: 150 35% 57%;
-  --accent-hover: 150 38% 64%;
-  --accent-strong: 150 40% 70%;
-  --accent-soft: 150 22% 16%;
-  --accent-contrast: 150 28% 7%;
-  --accent-muted: 150 16% 46%;
+  --ui-accent: 150 35% 57%;
+  --ui-accent-hover: 150 38% 64%;
+  --ui-accent-strong: 150 40% 70%;
+  --ui-accent-soft: 150 22% 16%;
+  --ui-accent-contrast: 150 28% 7%;
+  --ui-accent-muted: 150 16% 46%;
 
-  --danger: 6 62% 64%;
-  --danger-hover: 6 64% 71%;
-  --danger-soft: 6 35% 17%;
-  --warning: 36 65% 62%;
-  --warning-soft: 36 30% 16%;
-  --success: 150 42% 62%;
-  --success-soft: 150 20% 16%;
+  --ui-danger: 6 62% 64%;
+  --ui-danger-hover: 6 64% 71%;
+  --ui-danger-soft: 6 35% 17%;
+  --ui-warning: 36 65% 62%;
+  --ui-warning-soft: 36 30% 16%;
+  --ui-success: 150 42% 62%;
+  --ui-success-soft: 150 20% 16%;
 
-  --focus-ring: 150 45% 60%;
-  --shadow-xs: 0 1px 2px hsl(150 30% 2% / 0.24);
-  --shadow-sm: 0 4px 14px hsl(150 30% 2% / 0.26);
-  --shadow-md: 0 18px 48px -26px hsl(150 40% 2% / 0.65);
-  --shadow-float: 0 24px 70px -24px hsl(150 40% 2% / 0.7);
+  --ui-focus-ring: 150 45% 60%;
+  --ui-shadow-xs: 0 1px 2px hsl(150 30% 2% / 0.24);
+  --ui-shadow-sm: 0 4px 14px hsl(150 30% 2% / 0.26);
+  --ui-shadow-md: 0 18px 48px -26px hsl(150 40% 2% / 0.65);
+  --ui-shadow-float: 0 24px 70px -24px hsl(150 40% 2% / 0.7);
 }

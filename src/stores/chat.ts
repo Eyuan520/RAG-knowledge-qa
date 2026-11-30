@@ -10,6 +10,7 @@ import type { ConfirmRequest } from '@/lib/tools';
 import { runAgent } from '@/lib/agent';
 import {
   deleteConversationData,
+  deleteMessage,
   getConversations,
   getMessages,
   putConversation,
@@ -46,12 +47,16 @@ interface ChatState {
   createConversation: (mode?: ChatMode) => Promise<string>;
   selectConversation: (id: string) => Promise<void>;
   deleteConversation: (id: string) => Promise<void>;
+  renameConversation: (id: string, title: string) => Promise<void>;
   setMode: (mode: ChatMode) => Promise<void>;
   sendMessage: (query: string) => Promise<void>;
+  retryMessage: (messageId: string) => Promise<void>;
   stopStreaming: () => void;
   resolveConfirmation: (allowed: boolean) => void;
   reset: () => void;
 }
+
+type ChatHistory = Array<{ role: 'user' | 'assistant'; content: string }>;
 
 function makeConversation(mode: ChatMode): Conversation {
   const now = Date.now();
@@ -130,169 +135,28 @@ function mergeConversationUpdate(
   return merged.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export const useChatStore = create<ChatState>((set, get) => ({
-  conversations: [],
-  activeId: null,
-  messagesByConversation: {},
-  loaded: false,
-  messagesLoading: false,
-  draftMode: 'rag',
-  isStreaming: false,
-  streamingConversationId: null,
-  pendingConfirmation: null,
-  abortController: null,
-
-  initialize: async () => {
-    if (get().loaded) return;
-    const conversations = await getConversations();
-    set({ conversations, loaded: true });
-    if (conversations.length) {
-      await get().selectConversation(conversations[0].id);
-    }
-  },
-
-  createConversation: async (mode) => {
-    const conversation = makeConversation(mode ?? get().draftMode);
-    await putConversation(conversation);
-    set((state) => ({
-      conversations: mergeConversationUpdate(state.conversations, conversation),
-      activeId: conversation.id,
-      messagesByConversation: {
-        ...state.messagesByConversation,
-        [conversation.id]: [],
-      },
-      draftMode: conversation.mode,
-    }));
-    return conversation.id;
-  },
-
-  selectConversation: async (id) => {
-    set({ activeId: id });
-    if (get().messagesByConversation[id]) return;
-    set({ messagesLoading: true });
-    const messages = await getMessages(id);
-    set((state) => ({
-      messagesByConversation: {
-        ...state.messagesByConversation,
-        [id]: messages,
-      },
-      messagesLoading: false,
-      draftMode:
-        state.conversations.find((conversation) => conversation.id === id)?.mode ??
-        state.draftMode,
-    }));
-  },
-
-  deleteConversation: async (id) => {
-    if (get().streamingConversationId === id) {
-      useUiStore.getState().showToast('请先停止当前回答', 'error');
-      return;
-    }
-    await deleteConversationData(id);
-    const remaining = get().conversations.filter((conversation) => conversation.id !== id);
-    const messagesByConversation = { ...get().messagesByConversation };
-    delete messagesByConversation[id];
-    const nextActive =
-      get().activeId === id ? remaining[0]?.id ?? null : get().activeId;
-    set({
-      conversations: remaining,
-      messagesByConversation,
-      activeId: nextActive,
-    });
-    if (nextActive) await get().selectConversation(nextActive);
-  },
-
-  setMode: async (mode) => {
-    set({ draftMode: mode });
-    const activeId = get().activeId;
-    if (!activeId) return;
-    const conversation = get().conversations.find((item) => item.id === activeId);
-    if (!conversation) return;
-    const next: Conversation = { ...conversation, mode, updatedAt: Date.now() };
-    await putConversation(next);
-    set((state) => ({
-      conversations: mergeConversationUpdate(state.conversations, next),
-    }));
-  },
-
-  sendMessage: async (rawQuery) => {
-    const query = rawQuery.trim();
-    if (!query || get().isStreaming) return;
-
+export const useChatStore = create<ChatState>((set, get) => {
+  const runReply = async (params: {
+    conversation: Conversation;
+    query: string;
+    history: ChatHistory;
+    assistant: ChatMessage;
+  }) => {
+    const { conversation, query, history } = params;
+    let assistant = params.assistant;
     const settingsState = useSettingsStore.getState();
     const settings = settingsState.settings;
     const apiKey = settingsState.apiKey.trim();
-    let activeId = get().activeId;
-    let messages = activeId ? get().messagesByConversation[activeId] : undefined;
-
-    if (!activeId) {
-      activeId = await get().createConversation(get().draftMode);
-      messages = [];
-    }
-    if (!messages) {
-      await get().selectConversation(activeId);
-      messages = get().messagesByConversation[activeId] ?? [];
-    }
-
-    const conversation = get().conversations.find((item) => item.id === activeId);
-    if (!conversation) return;
     const mode = conversation.mode;
-    const history = messages
-      .filter(
-        (message) =>
-          message.status === 'complete' &&
-          (message.role === 'user' || message.role === 'assistant') &&
-          message.content.trim(),
-      )
-      .slice(-6)
-      .map((message) => ({ role: message.role, content: message.content }));
-
-    const now = Date.now();
-    const userMessage: ChatMessage = {
-      id: uid('msg'),
-      conversationId: activeId,
-      role: 'user',
-      content: query,
-      citations: [],
-      toolCalls: [],
-      createdAt: now,
-      status: 'complete',
-    };
-    let assistant: ChatMessage = {
-      id: uid('msg'),
-      conversationId: activeId,
-      role: 'assistant',
-      content: '',
-      citations: [],
-      toolCalls: [],
-      createdAt: now + 1,
-      status: 'streaming',
-      phase: 'retrieving',
-    };
-    const conversationId = activeId;
+    const conversationId = conversation.id;
     const controller = new AbortController();
 
-    const isFirstUserMessage = !messages.some((message) => message.role === 'user');
-    const title = isFirstUserMessage ? truncate(query, 30) : conversation.title;
-    const nextConversation: Conversation = {
-      ...conversation,
-      title,
-      updatedAt: now,
-    };
-
-    await putConversation(nextConversation);
-    await putMessage(userMessage);
-    set((state) => ({
-      conversations: mergeConversationUpdate(state.conversations, nextConversation),
-      messagesByConversation: {
-        ...state.messagesByConversation,
-        [conversationId]: [...(state.messagesByConversation[conversationId] ?? []), userMessage, assistant],
-      },
+    set({
       isStreaming: true,
       streamingConversationId: conversationId,
       abortController: controller,
       pendingConfirmation: null,
-    }));
+    });
 
     const updateAssistant = (patch: Partial<ChatMessage>) => {
       assistant = { ...assistant, ...patch };
@@ -417,7 +281,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         set({ pendingConfirmation: null });
       }
       const finishedConversation: Conversation = {
-        ...nextConversation,
+        ...conversation,
         updatedAt: Date.now(),
       };
       try {
@@ -432,37 +296,286 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }));
       }
     }
-  },
+  };
 
-  stopStreaming: () => {
-    const pending = get().pendingConfirmation;
-    if (pending) {
-      pending.resolve(false);
+  return {
+    conversations: [],
+    activeId: null,
+    messagesByConversation: {},
+    loaded: false,
+    messagesLoading: false,
+    draftMode: 'rag',
+    isStreaming: false,
+    streamingConversationId: null,
+    pendingConfirmation: null,
+    abortController: null,
+
+    initialize: async () => {
+      if (get().loaded) return;
+      const conversations = await getConversations();
+      set({ conversations, loaded: true });
+      if (conversations.length) {
+        await get().selectConversation(conversations[0].id);
+      }
+    },
+
+    createConversation: async (mode) => {
+      const conversation = makeConversation(mode ?? get().draftMode);
+      await putConversation(conversation);
+      set((state) => ({
+        conversations: mergeConversationUpdate(state.conversations, conversation),
+        activeId: conversation.id,
+        messagesByConversation: {
+          ...state.messagesByConversation,
+          [conversation.id]: [],
+        },
+        draftMode: conversation.mode,
+      }));
+      return conversation.id;
+    },
+
+    selectConversation: async (id) => {
+      set({ activeId: id });
+      if (get().messagesByConversation[id]) return;
+      set({ messagesLoading: true });
+      const messages = await getMessages(id);
+      set((state) => ({
+        messagesByConversation: {
+          ...state.messagesByConversation,
+          [id]: messages,
+        },
+        messagesLoading: false,
+        draftMode:
+          state.conversations.find((conversation) => conversation.id === id)?.mode ??
+          state.draftMode,
+      }));
+    },
+
+    deleteConversation: async (id) => {
+      if (get().streamingConversationId === id) {
+        useUiStore.getState().showToast('请先停止当前回答', 'error');
+        return;
+      }
+      await deleteConversationData(id);
+      const remaining = get().conversations.filter((conversation) => conversation.id !== id);
+      const messagesByConversation = { ...get().messagesByConversation };
+      delete messagesByConversation[id];
+      const nextActive =
+        get().activeId === id ? remaining[0]?.id ?? null : get().activeId;
+      set({
+        conversations: remaining,
+        messagesByConversation,
+        activeId: nextActive,
+      });
+      if (nextActive) await get().selectConversation(nextActive);
+    },
+
+    renameConversation: async (id, title) => {
+      const conversation = get().conversations.find((item) => item.id === id);
+      const nextTitle = title.trim();
+      if (!conversation || !nextTitle || nextTitle === conversation.title) return;
+      const next: Conversation = { ...conversation, title: nextTitle };
+      await putConversation(next);
+      set((state) => ({
+        conversations: mergeConversationUpdate(state.conversations, next),
+      }));
+    },
+
+    setMode: async (mode) => {
+      set({ draftMode: mode });
+      const activeId = get().activeId;
+      if (!activeId) return;
+      const conversation = get().conversations.find((item) => item.id === activeId);
+      if (!conversation) return;
+      const next: Conversation = { ...conversation, mode, updatedAt: Date.now() };
+      await putConversation(next);
+      set((state) => ({
+        conversations: mergeConversationUpdate(state.conversations, next),
+      }));
+    },
+
+    sendMessage: async (rawQuery) => {
+      const query = rawQuery.trim();
+      if (!query || get().isStreaming) return;
+
+      let activeId = get().activeId;
+      let messages = activeId ? get().messagesByConversation[activeId] : undefined;
+
+      if (!activeId) {
+        activeId = await get().createConversation(get().draftMode);
+        messages = [];
+      }
+      if (!messages) {
+        await get().selectConversation(activeId);
+        messages = get().messagesByConversation[activeId] ?? [];
+      }
+
+      const conversation = get().conversations.find((item) => item.id === activeId);
+      if (!conversation) return;
+      const conversationId = activeId;
+
+      const history: ChatHistory = messages
+        .filter(
+          (message) =>
+            message.status === 'complete' &&
+            (message.role === 'user' || message.role === 'assistant') &&
+            message.content.trim(),
+        )
+        .slice(-6)
+        .map((message) => ({ role: message.role, content: message.content }));
+
+      const now = Date.now();
+      const userMessage: ChatMessage = {
+        id: uid('msg'),
+        conversationId,
+        role: 'user',
+        content: query,
+        citations: [],
+        toolCalls: [],
+        createdAt: now,
+        status: 'complete',
+      };
+      const assistant: ChatMessage = {
+        id: uid('msg'),
+        conversationId,
+        role: 'assistant',
+        content: '',
+        citations: [],
+        toolCalls: [],
+        createdAt: now + 1,
+        status: 'streaming',
+        phase: 'retrieving',
+      };
+
+      const isFirstUserMessage = !messages.some((message) => message.role === 'user');
+      const title = isFirstUserMessage ? truncate(query, 30) : conversation.title;
+      const nextConversation: Conversation = {
+        ...conversation,
+        title,
+        updatedAt: now,
+      };
+
+      await putConversation(nextConversation);
+      await putMessage(userMessage);
+      set((state) => ({
+        conversations: mergeConversationUpdate(state.conversations, nextConversation),
+        messagesByConversation: {
+          ...state.messagesByConversation,
+          [conversationId]: [
+            ...(state.messagesByConversation[conversationId] ?? []),
+            userMessage,
+            assistant,
+          ],
+        },
+        pendingConfirmation: null,
+      }));
+
+      await runReply({ conversation: nextConversation, query, history, assistant });
+    },
+
+    retryMessage: async (messageId) => {
+      if (get().isStreaming) return;
+      const state = get();
+      let targetId: string | null = null;
+      let list: ChatMessage[] = [];
+      for (const [conversationId, messages] of Object.entries(
+        state.messagesByConversation,
+      )) {
+        if (messages.some((message) => message.id === messageId)) {
+          targetId = conversationId;
+          list = messages;
+          break;
+        }
+      }
+      if (!targetId) return;
+
+      const index = list.findIndex((message) => message.id === messageId);
+      const failed = list[index];
+      if (!failed || failed.role !== 'assistant' || failed.status !== 'error') return;
+
+      let userIndex = -1;
+      for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+        if (list[cursor].role === 'user') {
+          userIndex = cursor;
+          break;
+        }
+      }
+      if (userIndex < 0) return;
+
+      const conversation = state.conversations.find((item) => item.id === targetId);
+      if (!conversation) return;
+
+      const history: ChatHistory = list
+        .slice(0, userIndex)
+        .filter(
+          (message) =>
+            message.status === 'complete' &&
+            (message.role === 'user' || message.role === 'assistant') &&
+            message.content.trim(),
+        )
+        .slice(-6)
+        .map((message) => ({ role: message.role, content: message.content }));
+
+      const assistant: ChatMessage = {
+        id: uid('msg'),
+        conversationId: targetId,
+        role: 'assistant',
+        content: '',
+        citations: [],
+        toolCalls: [],
+        createdAt: failed.createdAt,
+        status: 'streaming',
+        phase: 'retrieving',
+      };
+
+      await deleteMessage(messageId);
+      set((current) => ({
+        messagesByConversation: {
+          ...current.messagesByConversation,
+          [targetId as string]: list.map((message) =>
+            message.id === messageId ? assistant : message,
+          ),
+        },
+      }));
+
+      await runReply({
+        conversation,
+        query: list[userIndex].content,
+        history,
+        assistant,
+      });
+    },
+
+    stopStreaming: () => {
+      const pending = get().pendingConfirmation;
+      if (pending) {
+        pending.resolve(false);
+        set({ pendingConfirmation: null });
+      }
+      get().abortController?.abort();
+    },
+
+    resolveConfirmation: (allowed) => {
+      const pending = get().pendingConfirmation;
+      if (!pending) return;
       set({ pendingConfirmation: null });
-    }
-    get().abortController?.abort();
-  },
+      pending.resolve(allowed);
+    },
 
-  resolveConfirmation: (allowed) => {
-    const pending = get().pendingConfirmation;
-    if (!pending) return;
-    set({ pendingConfirmation: null });
-    pending.resolve(allowed);
-  },
-
-  reset: () => {
-    get().abortController?.abort();
-    const pending = get().pendingConfirmation;
-    if (pending) pending.resolve(false);
-    set({
-      conversations: [],
-      activeId: null,
-      messagesByConversation: {},
-      loaded: true,
-      isStreaming: false,
-      streamingConversationId: null,
-      pendingConfirmation: null,
-      abortController: null,
-    });
-  },
-}));
+    reset: () => {
+      get().abortController?.abort();
+      const pending = get().pendingConfirmation;
+      if (pending) pending.resolve(false);
+      set({
+        conversations: [],
+        activeId: null,
+        messagesByConversation: {},
+        loaded: true,
+        isStreaming: false,
+        streamingConversationId: null,
+        pendingConfirmation: null,
+        abortController: null,
+      });
+    },
+  };
+});

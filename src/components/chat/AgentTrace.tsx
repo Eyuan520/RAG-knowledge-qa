@@ -7,6 +7,7 @@ import {
   ShieldX,
   Wrench,
 } from 'lucide-react';
+import { Disclosure, Spinner } from '@heroui/react';
 import type { AgentStep } from '@/types';
 import { ChartView } from '@/components/ui/ChartView';
 import { TOOL_LABELS } from '@/lib/tools';
@@ -40,20 +41,30 @@ function stepIcon(step: AgentStep) {
 
 function StepDetails({
   defaultOpen,
+  trigger,
   children,
 }: {
   defaultOpen: boolean;
+  trigger: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <details
+    <Disclosure
       className="trace-details"
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      isExpanded={open}
+      onExpandedChange={setOpen}
     >
-      {children}
-    </details>
+      <Disclosure.Heading>
+        <Disclosure.Trigger className="trace-details__trigger">
+          {trigger}
+          <Disclosure.Indicator className="trace-details__indicator" />
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <div className="trace-details__body">{children}</div>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }
 
@@ -81,6 +92,12 @@ export function AgentTrace({ steps }: { steps: AgentStep[] }) {
               ? truncate(step.content ?? step.result ?? '', 120)
               : truncate(step.content ?? '', 140);
         const hasDetails = Boolean(step.args || step.result || step.chart);
+        const time =
+          typeof step.durationMs === 'number'
+            ? `${Math.max(0, Math.round(step.durationMs))} ms`
+            : step.status === 'denied'
+              ? '已拒绝'
+              : '';
 
         return (
           <div
@@ -99,42 +116,39 @@ export function AgentTrace({ steps }: { steps: AgentStep[] }) {
                     step.status === 'denied' ||
                     Boolean(step.chart)
                   }
+                  trigger={
+                    <>
+                      <span className="trace-step__label">{label}</span>
+                      {summary ? (
+                        <span className="trace-step__summary">{summary}</span>
+                      ) : null}
+                      {step.status === 'running' ? (
+                        <Spinner size="sm" color="accent" className="trace-step__spinner" />
+                      ) : time ? (
+                        <span className="trace-step__time">{time}</span>
+                      ) : null}
+                    </>
+                  }
                 >
-                  <summary>
-                    <span className="trace-step__label">{label}</span>
-                    {summary ? <span className="trace-step__summary">{summary}</span> : null}
-                    {step.status === 'running' ? (
-                      <span className="spinner trace-step__spinner" />
-                    ) : (
-                      <span className="trace-step__time">
-                        {typeof step.durationMs === 'number'
-                          ? `${Math.max(0, Math.round(step.durationMs))} ms`
-                          : step.status === 'denied'
-                            ? '已拒绝'
-                            : ''}
-                      </span>
-                    )}
-                  </summary>
-                  <div className="trace-details__body">
-                    {step.args ? (
-                      <div className="trace-block">
-                        <span className="trace-block__label">参数</span>
-                        <pre>{JSON.stringify(step.args, null, 2)}</pre>
-                      </div>
-                    ) : null}
-                    {step.result ? (
-                      <div className="trace-block">
-                        <span className="trace-block__label">结果</span>
-                        <pre>{prettyResult(step.result)}</pre>
-                      </div>
-                    ) : null}
-                    {step.chart ? <ChartView chart={step.chart} /> : null}
-                  </div>
+                  {step.args ? (
+                    <div className="trace-block">
+                      <span className="trace-block__label">参数</span>
+                      <pre>{JSON.stringify(step.args, null, 2)}</pre>
+                    </div>
+                  ) : null}
+                  {step.result ? (
+                    <div className="trace-block">
+                      <span className="trace-block__label">结果</span>
+                      <pre>{prettyResult(step.result)}</pre>
+                    </div>
+                  ) : null}
+                  {step.chart ? <ChartView chart={step.chart} /> : null}
                 </StepDetails>
               ) : (
                 <div className="trace-step__plain">
                   <span className="trace-step__label">{label}</span>
                   {summary ? <span>{summary}</span> : null}
+                  {time ? <span className="trace-step__time">{time}</span> : null}
                 </div>
               )}
             </div>

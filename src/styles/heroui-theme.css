@@ -1,0 +1,119 @@
+/*
+ * HeroUI v3 主题桥接：把 HeroUI 设计令牌映射到「知栈」设计令牌，
+ * 让 HeroUI 组件与现有品牌视觉（绿意纸感、双主题）保持一致。
+ */
+:root {
+  /* 圆角体系 */
+  --radius: 8px;
+  --field-radius: 8px;
+
+  /* 表单字段 */
+  --field-border-width: 1px;
+  --field-border: hsl(var(--ui-border-subtle));
+  --field-background: hsl(var(--ui-bg-elevated));
+  --field-foreground: hsl(var(--ui-text-primary));
+  --field-placeholder: hsl(var(--ui-text-tertiary));
+  --field-shadow: none;
+
+  /* 基础色 */
+  --background: hsl(var(--ui-bg-canvas));
+  --foreground: hsl(var(--ui-text-primary));
+
+  --surface: hsl(var(--ui-bg-elevated));
+  --surface-foreground: hsl(var(--ui-text-primary));
+  --surface-secondary: hsl(var(--ui-bg-subtle));
+  --surface-secondary-foreground: hsl(var(--ui-text-primary));
+  --surface-tertiary: hsl(var(--ui-bg-hover));
+  --surface-tertiary-foreground: hsl(var(--ui-text-primary));
+
+  --overlay: hsl(var(--ui-bg-elevated));
+  --overlay-foreground: hsl(var(--ui-text-primary));
+
+  --muted: hsl(var(--ui-text-tertiary));
+
+  /* 主色与状态色 */
+  --accent: hsl(var(--ui-accent));
+  --accent-foreground: hsl(var(--ui-accent-contrast));
+  --success: hsl(var(--ui-success));
+  --success-foreground: hsl(var(--ui-text-inverse));
+  --warning: hsl(var(--ui-warning));
+  --warning-foreground: hsl(var(--ui-text-inverse));
+  --danger: hsl(var(--ui-danger));
+  --danger-foreground: hsl(var(--ui-text-inverse));
+
+  --default: hsl(var(--ui-bg-hover));
+  --default-foreground: hsl(var(--ui-text-primary));
+
+  --segment: hsl(var(--ui-bg-elevated));
+  --segment-foreground: hsl(var(--ui-text-primary));
+
+  --border: hsl(var(--ui-border-subtle));
+  --separator: hsl(var(--ui-border-subtle));
+  --focus: hsl(var(--ui-focus-ring));
+  --link: hsl(var(--ui-accent));
+
+  --backdrop: hsl(var(--ui-bg-overlay));
+
+  /* 阴影与动效 */
+  --surface-shadow: var(--ui-shadow-xs);
+  --overlay-shadow: var(--ui-shadow-float);
+  --tooltip-delay: 350ms;
+  --tooltip-close-delay: 80ms;
+  --skeleton-animation: shimmer;
+}
+
+/* 组件尺寸与排版对齐现有界面 */
+@layer components {
+  .button {
+    border-radius: var(--ui-radius-sm);
+    font-weight: 640;
+    letter-spacing: -0.015em;
+  }
+
+  .button--md {
+    height: 36px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+
+  .button--sm {
+    height: 30px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+
+  .button--lg {
+    height: 42px;
+    padding-inline: 18px;
+    font-size: 14px;
+  }
+
+  .button--icon-only.button--sm {
+    width: 30px;
+  }
+
+  .button--icon-only.button--md {
+    width: 36px;
+  }
+
+  .button--icon-only.button--lg {
+    width: 42px;
+  }
+
+  .input {
+    height: 38px;
+    font-size: 13.2px;
+  }
+
+  .chip {
+    font-weight: 600;
+  }
+
+  .modal__dialog {
+    border-radius: var(--ui-radius-lg);
+  }
+
+  .switch {
+    --switch-control-bg: hsl(var(--ui-border-subtle));
+  }
+}

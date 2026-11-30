@@ -1,10 +1,10 @@
 import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Button, Spinner, Toast } from '@heroui/react';
 import { AgentConfirmDialog } from '@/components/AgentConfirmDialog';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { SettingsDialog } from '@/components/settings/SettingsDialog';
 import { LogoMark } from '@/components/ui/Logo';
-import { Toast } from '@/components/ui/Toast';
-import { Button } from '@/components/ui/Button';
 import { applyTheme } from '@/lib/settings';
 import { useChatStore } from '@/stores/chat';
 import { useLibraryStore } from '@/stores/library';
@@ -18,9 +18,6 @@ const LibraryPage = lazy(() =>
 );
 const ChunkPage = lazy(() =>
   import('@/pages/ChunkPage').then((module) => ({ default: module.ChunkPage })),
-);
-const SettingsPage = lazy(() =>
-  import('@/pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
 
 let bootstrapped = false;
@@ -43,7 +40,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
           <LogoMark />
           <h1>页面遇到异常</h1>
           <p>{this.state.error.message}</p>
-          <Button variant="primary" onClick={() => window.location.reload()}>
+          <Button variant="primary" onPress={() => window.location.reload()}>
             重新加载
           </Button>
         </div>
@@ -56,7 +53,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 function PageFallback() {
   return (
     <div className="boot-fallback">
-      <span className="spinner" />
+      <Spinner size="lg" color="accent" />
     </div>
   );
 }
@@ -92,13 +89,13 @@ export default function App() {
                 <Route path="/" element={<ChatPage />} />
                 <Route path="/library" element={<LibraryPage />} />
                 <Route path="/chunks" element={<ChunkPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
           </main>
-          <Toast />
+          <Toast.Provider placement="bottom end" maxVisibleToasts={3} />
           <AgentConfirmDialog />
+          <SettingsDialog />
         </div>
       </HashRouter>
     </ErrorBoundary>

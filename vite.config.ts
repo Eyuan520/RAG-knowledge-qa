@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 
 const csp = [
@@ -19,6 +20,7 @@ const csp = [
 export default defineConfig({
   plugins: [
     react(),
+    tailwindcss(),
     {
       name: 'inject-production-csp',
       apply: 'build',

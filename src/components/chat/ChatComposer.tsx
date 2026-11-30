@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Square } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { IconButton } from '@/components/ui/Button';
+import { Button, Tooltip } from '@heroui/react';
+import type { ChatMode } from '@/types';
 import { useSettingsStore } from '@/stores/settings';
+import { useUiStore } from '@/stores/ui';
 
 interface ChatComposerProps {
   streaming: boolean;
   disabled?: boolean;
+  mode: ChatMode;
   onSend: (value: string) => void;
   onStop: () => void;
   docsCount: number;
@@ -15,6 +17,7 @@ interface ChatComposerProps {
 export function ChatComposer({
   streaming,
   disabled,
+  mode,
   onSend,
   onStop,
   docsCount,
@@ -22,6 +25,7 @@ export function ChatComposer({
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const apiKey = useSettingsStore((state) => state.apiKey);
+  const openSettings = useUiStore((state) => state.openSettings);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -71,26 +75,61 @@ export function ChatComposer({
           }}
         />
         {streaming ? (
-          <IconButton label="停止生成" className="composer__send composer__send--stop" onClick={onStop}>
-            <Square size={13} fill="currentColor" />
-          </IconButton>
+          <Tooltip delay={300}>
+            <Tooltip.Trigger>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="danger-soft"
+                aria-label="停止生成"
+                className="composer__send"
+                onPress={onStop}
+              >
+                <Square size={13} fill="currentColor" />
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Content>停止生成</Tooltip.Content>
+          </Tooltip>
         ) : (
-          <IconButton
-            label="发送"
-            className="composer__send"
-            disabled={!value.trim() || disabled}
-            onClick={submit}
-          >
-            <ArrowUp size={17} strokeWidth={2.3} />
-          </IconButton>
+          <Tooltip delay={300}>
+            <Tooltip.Trigger>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="primary"
+                aria-label="发送"
+                className="composer__send"
+                isDisabled={!value.trim() || disabled}
+                onPress={submit}
+              >
+                <ArrowUp size={17} strokeWidth={2.3} />
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Content>发送</Tooltip.Content>
+          </Tooltip>
         )}
       </form>
-      {!apiKey ? (
-        <div className="composer-meta">
-          <Link to="/settings">未配置生成模型</Link>
-          <span>当前返回检索摘录</span>
-        </div>
-      ) : null}
+      <div className="composer-meta">
+        {!apiKey ? (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="composer-meta__link"
+              onPress={openSettings}
+            >
+              未配置生成模型
+            </Button>
+            <span>
+              {mode === 'agent' ? '智能体当前仅返回检索摘录' : '当前返回检索摘录'}
+            </span>
+          </>
+        ) : (
+          <span className="composer-meta__ready">
+            {docsCount ? `已连接 ${docsCount} 份资料` : '知识库为空'}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

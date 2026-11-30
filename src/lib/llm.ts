@@ -40,6 +40,12 @@ export interface StreamResult {
   toolCalls: LLMToolCall[];
 }
 
+export interface ConnectionTestResult {
+  ok: boolean;
+  latencyMs: number;
+  detail: string;
+}
+
 function endpoint(baseUrl: string) {
   const trimmed = baseUrl.trim().replace(/\/+$/, '');
   if (/\/chat\/completions$/i.test(trimmed)) return trimmed;
@@ -59,7 +65,7 @@ async function errorMessage(response: Response) {
   } catch {
     // Fall through to a compact text response.
   }
-  return raw.slice(0, 400) || `请求失败（HTTP ${response.status}）`;
+  return raw.slice(0, 400) || `HTTP ${response.status}`;
 }
 
 interface ToolCallBuffer {
@@ -97,6 +103,64 @@ function toToolCalls(map: Map<number, ToolCallBuffer>) {
       arguments: item.arguments || '{}',
     }))
     .filter((item) => item.name);
+}
+
+export async function testConnection(options: {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}): Promise<ConnectionTestResult> {
+  const started = Date.now();
+  const result = (ok: boolean, detail: string): ConnectionTestResult => ({
+    ok,
+    latencyMs: Date.now() - started,
+    detail,
+  });
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint(options.baseUrl), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${options.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: options.model,
+        messages: [{ role: 'user', content: '连接测试，请只回复“OK”。' }],
+        temperature: 0,
+        max_tokens: 16,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      return result(false, '连接超时（20 秒）：请检查接口地址与网络环境。');
+    }
+    return result(false, '无法连接：请检查网络，或确认服务商允许浏览器跨域访问（CORS）。');
+  }
+
+  if (!response.ok) {
+    const message = await errorMessage(response);
+    if (response.status === 401 || response.status === 403) {
+      return result(false, `鉴权失败（HTTP ${response.status}）：${message}`);
+    }
+    if (response.status === 404) {
+      return result(false, '接口或模型不存在（HTTP 404）：请检查接口地址与模型名称。');
+    }
+    return result(false, `连接失败（HTTP ${response.status}）：${message}`);
+  }
+
+  try {
+    const payload = (await response.json()) as { choices?: unknown[] };
+    if (Array.isArray(payload.choices) && payload.choices.length) {
+      return result(true, '连接成功，模型已返回响应。');
+    }
+  } catch {
+    // Some gateways answer with an empty body; HTTP 200 is still a valid signal.
+  }
+  return result(true, '服务器已响应（HTTP 200）。');
 }
 
 export async function streamCompletion(options: StreamOptions): Promise<StreamResult> {

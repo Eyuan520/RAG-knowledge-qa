@@ -21,11 +21,13 @@ interface LibraryState {
   processing: number;
   load: () => Promise<void>;
   addFiles: (files: File[]) => { accepted: File[]; rejected: string[] };
+  retryDocument: (docId: string) => boolean;
   deleteDocument: (docId: string) => Promise<void>;
   reset: () => void;
 }
 
 const pendingFiles: File[] = [];
+const failedFiles = new Map<string, File>();
 let draining = false;
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
@@ -76,6 +78,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           set({
             processing: pendingFiles.length + 1,
           });
+          let docId: string | null = null;
           try {
             const existing = await findDocByName(file.name);
             const preferredEngine: EmbeddingEngine | undefined = get()
@@ -86,6 +89,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
               embeddingModel: settings.embeddingModel,
               preferredEngine,
               onUpdate: (doc) => {
+                docId = doc.id;
                 set((state) => {
                   const index = state.docs.findIndex((item) => item.id === doc.id);
                   const docs = [...state.docs];
@@ -95,11 +99,13 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
                 });
               },
             });
+            failedFiles.delete(result.doc.id);
             if (result.reusedOriginal) {
               useUiStore.getState().showToast('内容未变化，已复用现有索引', 'success');
             }
             await ensureSearchIndex(true).catch(() => undefined);
           } catch (error) {
+            if (docId) failedFiles.set(docId, file);
             useUiStore
               .getState()
               .showToast(error instanceof Error ? error.message : '文档处理失败', 'error');
@@ -121,7 +127,16 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     return { accepted, rejected };
   },
 
+  retryDocument: (docId) => {
+    const file = failedFiles.get(docId);
+    if (!file) return false;
+    failedFiles.delete(docId);
+    get().addFiles([file]);
+    return true;
+  },
+
   deleteDocument: async (docId) => {
+    failedFiles.delete(docId);
     await deleteDocData(docId);
     set((state) => ({ docs: state.docs.filter((doc) => doc.id !== docId) }));
     invalidateSearchIndex();
@@ -130,6 +145,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
   reset: () => {
     pendingFiles.length = 0;
+    failedFiles.clear();
     draining = false;
     set({ docs: [], loaded: true, processing: 0 });
     invalidateSearchIndex();

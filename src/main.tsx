@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/newsreader';
+import '@/index.css';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import '@/styles/app.css';

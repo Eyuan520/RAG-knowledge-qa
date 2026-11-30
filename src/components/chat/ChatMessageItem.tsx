@@ -1,6 +1,13 @@
-import { AlertCircle, BookOpen, Copy, ListTree, Octagon } from 'lucide-react';
+import {
+  AlertCircle,
+  BookOpen,
+  Copy,
+  ListTree,
+  Octagon,
+  RefreshCw,
+} from 'lucide-react';
+import { Button, Chip, Spinner, Tooltip } from '@heroui/react';
 import type { ChatMessage } from '@/types';
-import { IconButton } from '@/components/ui/Button';
 import { LogoMark } from '@/components/ui/Logo';
 import { Markdown } from '@/components/ui/Markdown';
 import { useUiStore } from '@/stores/ui';
@@ -17,6 +24,7 @@ interface ChatMessageItemProps {
   onCitation: (messageId: string, ref: number) => void;
   onOpenSources: (messageId: string) => void;
   onOpenTrace: (messageId: string) => void;
+  onRetry: (messageId: string) => void;
 }
 
 export function ChatMessageItem({
@@ -24,6 +32,7 @@ export function ChatMessageItem({
   onCitation,
   onOpenSources,
   onOpenTrace,
+  onRetry,
 }: ChatMessageItemProps) {
   const showToast = useUiStore((state) => state.showToast);
 
@@ -61,7 +70,7 @@ export function ChatMessageItem({
       <div className="message__body">
         {isWaiting ? (
           <div className="message__phase">
-            <span className="spinner" />
+            <Spinner size="sm" color="accent" />
             {PHASE_LABEL[message.phase ?? 'writing']}
           </div>
         ) : (
@@ -85,46 +94,69 @@ export function ChatMessageItem({
 
         {message.status === 'stopped' ? (
           <div className="message__state">
-            <Octagon size={12} />
-            已停止
+            <Chip size="sm" variant="soft" color="default">
+              <Octagon size={11} />
+              已停止
+            </Chip>
           </div>
         ) : null}
         {message.status === 'error' ? (
-          <div className="message__state message__state--error">
-            <AlertCircle size={12} />
-            生成失败
+          <div className="message__state">
+            <Chip size="sm" variant="soft" color="danger">
+              <AlertCircle size={11} />
+              生成失败
+            </Chip>
+            <Button
+              size="sm"
+              variant="danger-soft"
+              className="message__retry"
+              onPress={() => onRetry(message.id)}
+            >
+              <RefreshCw size={11} />
+              重试
+            </Button>
           </div>
         ) : null}
 
         {message.status !== 'streaming' && message.content.trim() ? (
           <div className="message-actions">
             {message.citations.length ? (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ghost"
                 className="message-action"
-                onClick={() => onOpenSources(message.id)}
+                onPress={() => onOpenSources(message.id)}
               >
                 <BookOpen size={13} />
                 {message.citations.length} 个来源
-              </button>
+              </Button>
             ) : null}
             {toolCount ? (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ghost"
                 className="message-action"
-                onClick={() => onOpenTrace(message.id)}
+                onPress={() => onOpenTrace(message.id)}
               >
                 <ListTree size={13} />
                 {toolCount} 步工具
-              </button>
+              </Button>
             ) : null}
-            <IconButton
-              label="复制回答"
-              className="message-action-icon"
-              onClick={() => void copy()}
-            >
-              <Copy size={13} />
-            </IconButton>
+            <Tooltip delay={300}>
+              <Tooltip.Trigger>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  className="message-action-icon"
+                  aria-label="复制回答"
+                  onPress={() => void copy()}
+                >
+                  <Copy size={13} />
+                </Button>
+              </Tooltip.Trigger>
+              <Tooltip.Content>复制回答</Tooltip.Content>
+            </Tooltip>
           </div>
         ) : null}
       </div>

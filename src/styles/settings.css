@@ -1,6 +1,12 @@
+.settings-dialog {
+  width: min(760px, calc(100vw - 40px));
+  max-width: none;
+  max-height: min(86dvh, 860px);
+}
+
 .settings-content {
   display: grid;
-  width: min(100%, 840px);
+  width: 100%;
   gap: 26px;
 }
 
@@ -18,7 +24,7 @@
 }
 
 .settings-section__head h2 {
-  color: hsl(var(--text-secondary));
+  color: hsl(var(--ui-text-secondary));
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.005em;
@@ -28,10 +34,48 @@
   display: grid;
   gap: 17px;
   padding: 19px;
-  border: 1px solid hsl(var(--border-subtle));
-  border-radius: var(--radius-md);
-  background: hsl(var(--bg-elevated));
-  box-shadow: var(--shadow-xs);
+  border: 1px solid hsl(var(--ui-border-subtle));
+  border-radius: var(--ui-radius-md);
+  background: hsl(var(--ui-bg-elevated));
+  box-shadow: var(--ui-shadow-xs);
+}
+
+.settings-confirm {
+  align-items: center;
+}
+
+.settings-note {
+  align-items: flex-start;
+}
+
+.settings-note [data-slot="alert-description"] {
+  line-height: 1.65;
+}
+
+.settings-test {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 15px;
+  border-top: 1px solid hsl(var(--ui-border-subtle));
+}
+
+.settings-test__result {
+  align-items: flex-start;
+}
+
+.settings-test__result [data-slot="alert-description"] {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.settings-confirm__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .settings-grid {
@@ -49,10 +93,10 @@
   height: 38px;
   align-items: center;
   padding: 0 11px;
-  border: 1px solid hsl(var(--border-subtle));
-  border-radius: var(--radius-sm);
-  background: hsl(var(--bg-subtle) / 0.72);
-  color: hsl(var(--text-secondary));
+  border: 1px solid hsl(var(--ui-border-subtle));
+  border-radius: var(--ui-radius-sm);
+  background: hsl(var(--ui-bg-subtle) / 0.72);
+  color: hsl(var(--ui-text-secondary));
   font-size: 12.5px;
   font-weight: 540;
 }
@@ -64,13 +108,17 @@
   gap: 24px;
 }
 
+.settings-row > div {
+  min-width: 0;
+}
+
 .settings-card.settings-row {
   display: flex;
 }
 
 .settings-row__title {
   display: block;
-  color: hsl(var(--text-primary));
+  color: hsl(var(--ui-text-primary));
   font-size: 13px;
   font-weight: 650;
 }
@@ -78,34 +126,19 @@
 .settings-row__help {
   display: block;
   margin-top: 2px;
-  color: hsl(var(--text-tertiary));
+  color: hsl(var(--ui-text-tertiary));
   font-size: 11px;
 }
 
 .settings-row--danger {
   padding-top: 15px;
-  border-top: 1px solid hsl(var(--border-subtle));
+  border-top: 1px solid hsl(var(--ui-border-subtle));
 }
 
-.range-field {
-  display: flex;
-  width: 220px;
-  align-items: center;
-  gap: 12px;
-}
-
-.range {
-  width: 100%;
-  accent-color: hsl(var(--accent));
-}
-
-.range-field__value {
-  width: 28px;
-  color: hsl(var(--text-secondary));
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+.settings-slider {
+  width: min(280px, 100%);
+  min-width: 120px;
+  flex: 0 1 280px;
 }
 
 .settings-stats {
@@ -119,12 +152,12 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  color: hsl(var(--text-tertiary));
+  color: hsl(var(--ui-text-tertiary));
 }
 
 .settings-stats strong {
-  color: hsl(var(--text-primary));
-  font-family: var(--font-display);
+  color: hsl(var(--ui-text-primary));
+  font-family: var(--ui-font-display);
   font-size: 24px;
   font-weight: 500;
   line-height: 1;
@@ -135,22 +168,16 @@
   font-size: 10.5px;
 }
 
-.settings-danger {
-  color: hsl(var(--danger));
-  border-color: hsl(var(--danger) / 0.22);
-}
-
-.settings-danger:hover:not(:disabled) {
-  border-color: hsl(var(--danger) / 0.38);
-  background: hsl(var(--danger-soft) / 0.55);
-  color: hsl(var(--danger-hover));
-}
-
 .settings-content .field__hint {
   max-width: 640px;
 }
 
 @media (max-width: 640px) {
+  .settings-dialog {
+    width: calc(100vw - 24px);
+    max-height: 88dvh;
+  }
+
   .settings-content {
     gap: 22px;
   }
@@ -174,7 +201,7 @@
     flex-wrap: wrap;
   }
 
-  .range-field {
+  .settings-slider {
     width: 100%;
   }
 
@@ -184,5 +211,21 @@
 
   .settings-stats strong {
     font-size: 21px;
+  }
+
+  .settings-confirm {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .settings-test {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .settings-confirm__actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
   }
 }

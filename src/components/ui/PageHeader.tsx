@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Menu } from 'lucide-react';
-import { IconButton } from '@/components/ui/Button';
+import { Button } from '@heroui/react';
 import { useUiStore } from '@/stores/ui';
 
 interface PageHeaderProps {
@@ -14,13 +14,16 @@ export function PageHeader({ title, meta, actions }: PageHeaderProps) {
   return (
     <header className="page-header">
       <div className="page-header__left">
-        <IconButton
-          label="打开导航"
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          aria-label="打开导航"
           className="page-header__menu mobile-only"
-          onClick={openSidebar}
+          onPress={openSidebar}
         >
           <Menu size={19} />
-        </IconButton>
+        </Button>
         <div className="page-header__titles">
           <h1 className="page-header__title">{title}</h1>
           {meta ? <div className="page-header__meta">{meta}</div> : null}

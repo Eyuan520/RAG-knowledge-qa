@@ -1,37 +1,28 @@
 import { create } from 'zustand';
-import { uid } from '@/lib/utils';
+import { toast } from '@heroui/react';
 
 export type ToastTone = 'neutral' | 'success' | 'error';
 
-export interface Toast {
-  id: string;
-  message: string;
-  tone: ToastTone;
-}
-
 interface UiState {
   sidebarOpen: boolean;
-  toast: Toast | null;
+  settingsOpen: boolean;
   openSidebar: () => void;
   closeSidebar: () => void;
+  openSettings: () => void;
+  closeSettings: () => void;
   showToast: (message: string, tone?: ToastTone) => void;
-  clearToast: () => void;
 }
-
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: false,
-  toast: null,
+  settingsOpen: false,
   openSidebar: () => set({ sidebarOpen: true }),
   closeSidebar: () => set({ sidebarOpen: false }),
+  openSettings: () => set({ settingsOpen: true, sidebarOpen: false }),
+  closeSettings: () => set({ settingsOpen: false }),
   showToast: (message, tone = 'neutral') => {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ toast: { id: uid('toast'), message, tone } });
-    toastTimer = setTimeout(() => set({ toast: null }), 3200);
-  },
-  clearToast: () => {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ toast: null });
+    if (tone === 'error') toast.danger(message);
+    else if (tone === 'success') toast.success(message);
+    else toast(message);
   },
 }));
